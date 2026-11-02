@@ -1,60 +1,50 @@
-# 🐟 Fish Tank Water Quality Monitor (ESP32 + MQTT)
+# 🐟 Fish Behavior Detection AI
 
-An ESP32 sensor node that keeps an eye on fish-tank / pond water. It reads **temperature**, **pH** and **turbidity**
-every 3 seconds, gives the water a simple clarity status, and publishes everything as JSON over **MQTT**
-so it can feed a dashboard or an alert system.
+A real-time system that detects stress in fish by combining **computer vision** with **water-quality sensors**.
 
-<!-- TODO: ใส่รูปบอร์ด + เซนเซอร์ที่ต่อจริง และภาพ dashboard ถ้ามี -->
-<!-- ![Device](docs/device.jpg) -->
+- A **YOLOv8** model tracks the fish in a camera feed, and their movement patterns are extracted
+- An **ESP32** node measures water temperature, pH and turbidity and sends readings over **MQTT**
+- Behavior and sensor data are combined into a **Fish Stress Index (FSI)**
+- A **Node-RED** dashboard shows live data and raises an alert on abnormal conditions
 
-## Data flow
+> **This repository contains the ESP32 sensor-node firmware** (`mqtt.ino`).
+> The vision and analysis code is not included here.
+
+<!-- TODO: ใส่ภาพ dashboard / ภาพจากกล้องที่มี bounding box ตรงนี้ -->
+
+## System overview
 
 ```
- DS18B20 (temp) ─┐
- pH sensor ──────┼──► ESP32 ──Wi-Fi──► MQTT broker (broker.mqtt.cool) ──► Dashboard / Node-RED
- Turbidity ──────┘                       topic: sensors/data
+ Camera ──► YOLOv8 (Python) ──► movement features ─┐
+                                                   ├──► Fish Stress Index ──► Node-RED dashboard + alerts
+ ESP32 sensors ──MQTT──► sensors/data ─────────────┘
+ (temp, pH, turbidity)
 ```
 
-Example message:
+## Sensor node (this repo)
+
+Reads every 3 seconds and publishes JSON to `sensors/data` on `broker.mqtt.cool:1883`:
 
 ```json
 {"temp_c": 28.44, "ph": 7.12, "turb_ntu": 3920, "status": "น้ำใส"}
 ```
 
-| Turbidity reading (ADC) | Status |
-|---|---|
-| > 3800 | น้ำใส (clear) |
-| 3000 – 3800 | น้ำขุ่น (cloudy) |
-| < 3000 | น้ำขุ่นมาก (very cloudy) |
-
-## Hardware
-
-| Part | ESP32 pin |
+| Sensor | ESP32 pin |
 |---|---|
 | DS18B20 temperature probe (OneWire) | GPIO 4 |
 | Analog pH sensor | GPIO 36 |
 | Analog turbidity sensor | GPIO 34 |
 
-pH is converted from voltage with a linear calibration: `pH = -5.19 × V + 20.22`
-(recalibrate with buffer solutions for your own probe).
+pH uses a linear calibration, `pH = -5.19 × V + 20.22`. Recalibrate it with buffer solutions for your own probe.
+The turbidity value is the raw ADC reading: above 3800 is clear, 3000–3800 is cloudy, below 3000 is very cloudy.
 
-## Getting started
+### Run it
 
-1. Install libraries in Arduino IDE: **PubSubClient**, **OneWire**, **DallasTemperature**
-2. Copy `secrets.example.h` → `secrets.h` and fill in your Wi-Fi details
+1. Install these libraries in Arduino IDE: **PubSubClient**, **OneWire**, **DallasTemperature**
+2. Copy `secrets.example.h` to `secrets.h` and fill in your Wi-Fi details
 3. Open `mqtt.ino`, select your ESP32 board and upload
-4. Subscribe to `sensors/data` on `broker.mqtt.cool:1883` to see live readings
+4. Subscribe to `sensors/data` to see the readings
 
-## Project structure
+## Tech stack
 
-```
-├── mqtt.ino             # Firmware: read sensors, publish JSON
-├── secrets.example.h    # Template for Wi-Fi / MQTT credentials
-└── README.md
-```
-
-## Future work
-
-- Convert turbidity ADC values to real NTU with a calibration curve
-- Alerts (e.g. LINE) when pH or temperature goes out of a safe range
-- Store readings in a time-series database and chart them
+YOLOv8 · OpenCV · Python · ESP32 · C++ · MQTT · Node-RED
