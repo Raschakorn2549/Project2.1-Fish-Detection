@@ -2,6 +2,7 @@
 #include <PubSubClient.h>
 #include <OneWire.h>
 #include <DallasTemperature.h>
+#include "secrets.h"
 
 
 #define PH_PIN 36
@@ -9,12 +10,12 @@
 #define ONEWIRE_BUS 4
 
 
-const char* ssid = "NEWR";            
-const char* password = "123456789";    
+const char* ssid = WIFI_SSID;
+const char* password = WIFI_PASSWORD;
 const char* mqtt_server = "broker.mqtt.cool";     
-const char* mqtt_port = "1883";
-const char* mqtt_username = "";
-const char* mqtt_password = "";
+const int mqtt_port = 1883;
+const char* mqtt_username = MQTT_USERNAME;
+const char* mqtt_password = MQTT_PASSWORD;
 
 WiFiClient espClient;
 PubSubClient client(espClient);
@@ -47,7 +48,7 @@ void reconnect() {
   while (!client.connected()) {
     Serial.print("Attempting MQTT connection...");
     // ถ้าใช้ username/password ให้ใช้ client.connect("ESP32Client", "user", "pass")
-    if (client.connect("ESP32Client", "mqtt_username", "mqtt_password")) {
+    if (client.connect("ESP32Client", mqtt_username, mqtt_password)) {
       Serial.println("connected to MQTT");
     } else {
       Serial.print("failed, rc=");
@@ -63,7 +64,7 @@ void setup() {
   analogReadResolution(12);
   sensors.begin();
   setup_wifi();
-  client.setServer(mqtt_server, 1883);
+  client.setServer(mqtt_server, mqtt_port);
   Serial.println("Setup done");
 }
 
